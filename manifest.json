@@ -1,0 +1,16 @@
+{
+  "name": "MotoPièces Pro - Gestion Pièces Moto & Tricycles",
+  "short_name": "MotoPièces",
+  "description": "Application PWA de gestion de stock, caisse, tarifs mécaniciens et crédits pour boutiques de pièces moto au Mali.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

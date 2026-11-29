@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MotoPièces Pro - Gestion Pièces Moto & Tricycles (Mali)</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#0f172a">
+    <style>
+        :root {
+            --primary: #ea580c;
+            --primary-dark: #c2410c;
+            --dark: #0f172a;
+            --slate: #334155;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --warning: #d97706;
+            --orange-money: #f97316;
+            --border: #cbd5e1;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--dark); padding-bottom: 78px; }
+
+        /* Écran PIN */
+        #pin-screen {
+            position: fixed; inset: 0; background: var(--dark); color: white;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 9999; padding: 20px; text-align: center;
+        }
+        .pin-dots { display: flex; gap: 15px; margin: 20px 0; }
+        .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; }
+        .pin-dot.filled { background: var(--primary); border-color: var(--primary); }
+        .pin-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+        .pin-pad button {
+            height: 60px; font-size: 1.4rem; font-weight: bold; border-radius: 12px;
+            border: 1px solid #334155; background: #1e293b; color: white; cursor: pointer;
+        }
+        .pin-pad button:active { background: var(--primary); }
+
+        /* Header */
+        header {
+            background: var(--dark); color: white; padding: 12px 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        header h1 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
+        .net-badge { font-size: 0.72rem; padding: 4px 9px; border-radius: 20px; font-weight: 700; }
+        .online { background: #dcfce7; color: #166534; }
+        .offline { background: #ffedd5; color: #9a3412; }
+
+        /* Navigation */
+        nav {
+            display: flex; background: var(--card); border-top: 1px solid var(--border);
+            position: fixed; bottom: 0; width: 100%; z-index: 100;
+        }
+        nav button {
+            flex: 1; padding: 10px 2px; border: none; background: none;
+            font-size: 0.75rem; font-weight: 700; color: #64748b; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 3px;
+        }
+        nav button.active { color: var(--primary); background: #fff7ed; border-top: 3px solid var(--primary); }
+
+        @media (min-width: 768px) {
+            body { padding-bottom: 20px; }
+            nav { position: static; border-top: none; border-bottom: 2px solid var(--border); }
+            nav button { flex-direction: row; justify-content: center; font-size: 0.9rem; padding: 14px; gap: 6px; }
+            nav button.active { border-top: none; border-bottom: 3px solid var(--primary); }
+            .container { max-width: 1120px; margin: auto; }
+        }
+
+        .container { padding: 14px; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* KPI & Cartes */
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+        .card { background: var(--card); padding: 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; }
+        .card h3 { margin: 0 0 6px 0; font-size: 0.78rem; color: #64748b; text-transform: uppercase; }
+        .card .val { font-size: 1.25rem; font-weight: 800; color: var(--dark); }
+        .val.green { color: var(--success); }
+        .val.red { color: var(--danger); }
+        .val.orange { color: var(--primary); }
+
+        /* Formulaires */
+        label { display: block; font-size: 0.82rem; font-weight: 700; margin-bottom: 4px; color: var(--slate); }
+        input, select {
+            width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px;
+            border: 1px solid var(--border); font-size: 0.95rem; background: white;
+        }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .btn {
+            width: 100%; padding: 12px; border-radius: 8px; border: none;
+            font-weight: 700; font-size: 0.95rem; cursor: pointer; background: var(--primary); color: white;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-dark { background: var(--dark); }
+        .btn-green { background: var(--success); }
+        .btn-red { background: var(--danger); }
+        .btn-outline { background: white; color: var(--dark); border: 1px solid var(--border); }
+        .btn-sm { width: auto; padding: 6px 10px; font-size: 0.8rem; }
+
+        /* Switch Tarif Client / Mécanicien */
+        .tarif-switch {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+            background: #e2e8f0; padding: 5px; border-radius: 10px; margin-bottom: 12px;
+        }
+        .tarif-btn {
+            padding: 10px; border: none; border-radius: 8px; font-weight: 800;
+            font-size: 0.88rem; cursor: pointer; background: transparent; color: var(--slate);
+        }
+        .tarif-btn.active-client { background: var(--dark); color: white; }
+        .tarif-btn.active-mecano { background: var(--primary); color: white; }
+
+        /* Listes */
+        .list-item {
+            background: white; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+            margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .border-red { border-left: 4px solid var(--danger); }
+        .border-green { border-left: 4px solid var(--success); }
+        .badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 5px; background: #e2e8f0; font-weight: 700; }
+        .badge-moto { background: #dbeafe; color: #1e40af; }
+        .badge-rayon { background: #fef3c7; color: #92400e; }
+        .cart-panel { background: #fff7ed; border: 1px solid #fed7aa; padding: 14px; border-radius: 10px; margin-top: 14px; }
+    </style>
+</head>
+<body>
+
+<!-- ÉCRAN DE VERROUILLAGE PIN -->
+<div id="pin-screen">
+    <h2>🔒 MotoPièces Pro</h2>
+    <p id="pin-msg">Entrez votre code PIN (défaut : 1234)</p>
+    <div class="pin-dots">
+        <div class="pin-dot" id="d0"></div>
+        <div class="pin-dot" id="d1"></div>
+        <div class="pin-dot" id="d2"></div>
+        <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-pad">
+        <button onclick="pressPin('1')">1</button>
+        <button onclick="pressPin('2')">2</button>
+        <button onclick="pressPin('3')">3</button>
+        <button onclick="pressPin('4')">4</button>
+        <button onclick="pressPin('5')">5</button>
+        <button onclick="pressPin('6')">6</button>
+        <button onclick="pressPin('7')">7</button>
+        <button onclick="pressPin('8')">8</button>
+        <button onclick="pressPin('9')">9</button>
+        <button onclick="clearPin()" style="font-size:0.9rem;">Effacer</button>
+        <button onclick="pressPin('0')">0</button>
+        <button onclick="unlockNoPin()" style="font-size:0.8rem; color:#94a3b8;">Aide</button>
+    </div>
+</div>
+
+<!-- EN-TÊTE -->
+<header>
+    <h1>🏍️ MotoPièces Pro</h1>
+    <div style="display:flex; align-items:center; gap:8px;">
+        <span id="net-status" class="net-badge offline">Hors ligne</span>
+        <button onclick="lockApp()" style="background:none; border:none; color:white; font-size:1.1rem; cursor:pointer;" title="Verrouiller">🔒</button>
+    </div>
+</header>
+
+<!-- NAVIGATION -->
+<nav>
+    <button class="active" onclick="nav('accueil', this)"><span>📊</span>Accueil</button>
+    <button onclick="nav('caisse', this)"><span>🛒</span>Caisse</button>
+    <button onclick="nav('stock', this)"><span>📦</span>Stock</button>
+    <button onclick="nav('mecanos', this)"><span>🔧</span>Mécanos</button>
+    <button onclick="nav('reglages', this)"><span>⚙️</span>Plus</button>
+</nav>
+
+<div class="container">
+
+    <!-- 1. ACCUEIL / TABLEAU DE BORD -->
+    <div id="accueil" class="section active">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 style="margin:0;">Tableau de bord</h2>
+            <select id="periode-filter" style="width:auto; margin:0; padding:6px 10px;" onchange="renderDashboard()">
+                <option value="jour">Aujourd'hui</option>
+                <option value="semaine">7 derniers jours</option>
+                <option value="mois">30 derniers jours</option>
+                <option value="tout">Tout l'historique</option>
+            </select>
+        </div>
+
+        <!-- Réconciliation Caisses (Espèces vs Mobile Money) -->
+        <div class="card" style="background:#f8fafc; border-left:4px solid var(--dark);">
+            <h3 style="margin-bottom:8px;">💰 Contrôle des Encaissements (Période)</h3>
+            <div class="row-2">
+                <div>
+                    <small style="color:#64748b; font-weight:700;">💵 Espèces (Tiroir)</small>
+                    <div class="val" id="kpi-especes">0 F</div>
+                </div>
+                <div>
+                    <small style="color:#ea580c; font-weight:700;">📱 Orange / Moov Money</small>
+                    <div class="val orange" id="kpi-momo">0 F</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="card">
+                <h3>Chiffre d'Affaires</h3>
+                <div class="val" id="kpi-ca">0 F</div>
+            </div>
+            <div class="card">
+                <h3>Bénéfice Brut</h3>
+                <div class="val green" id="kpi-brut">0 F</div>
+            </div>
+            <div class="card">
+                <h3>Dépenses Boutique</h3>
+                <div class="val red" id="kpi-dep">0 F</div>
+            </div>
+            <div class="card">
+                <h3>Bénéfice Net Réel</h3>
+                <div class="val green" id="kpi-net">0 F</div>
+            </div>
+            <div class="card">
+                <h3>Crédits Mécanos</h3>
+                <div class="val orange" id="kpi-cred">0 F</div>
+            </div>
+            <div class="card">
+                <h3>Valeur du Stock</h3>
+                <div class="val" id="kpi-stock">0 F</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>⚠️ Alertes Rupture de Stock</h3>
+            <div id="dash-alertes"></div>
+        </div>
+
+        <div class="card">
+            <h3>🧾 Dernières Ventes & Retours</h3>
+            <div id="dash-ventes"></div>
+        </div>
+    </div>
+
+    <!-- 2. CAISSE EXPRESS -->
+    <div id="caisse" class="section">
+        <h2>Caisse Express</h2>
+
+        <!-- Bascule Tarif Client / Tarif Mécanicien -->
+        <div class="tarif-switch">
+            <button id="btn-tarif-client" class="tarif-btn active-client" onclick="setTarifMode('client')">👤 Tarif Client (Détail)</button>
+            <button id="btn-tarif-mecano" class="tarif-btn" onclick="setTarifMode('mecano')">🔧 Tarif Mécanicien</button>
+        </div>
+
+        <div class="row-2">
+            <input type="text" id="search-caisse" placeholder="🔍 Nom pièce ou surnom..." onkeyup="renderCaisse()">
+            <select id="filter-moto-caisse" onchange="renderCaisse()">
+                <option value="">Tous modèles motos</option>
+                <option>Jakarta (110/125)</option>
+                <option>Sanili / Haojue / Kaiser</option>
+                <option>TVS / Bajaj</option>
+                <option>Katakatani (Tricycle)</option>
+                <option>Universel / Consommable</option>
+            </select>
+        </div>
+
+        <div id="caisse-liste" style="max-height: 250px; overflow-y: auto;"></div>
+
+        <div class="cart-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0;">🛒 Panier (<span id="label-tarif-actif">Tarif Client</span>)</h3>
+            </div>
+            <div id="panier-zone" style="margin-top:8px;">Panier vide.</div>
+            <hr style="border:none; border-top:1px solid #fed7aa; margin:12px 0;">
+            <div style="display:flex; justify-content:space-between; font-size:1.2rem; font-weight:800; margin-bottom:10px;">
+                <span>Total :</span>
+                <span id="panier-total">0 F CFA</span>
+            </div>
+
+            <label>Mode de règlement</label>
+            <select id="pay-mode" onchange="toggleCreditMecano()">
+                <option value="Espèces">💵 Espèces</option>
+                <option value="Mobile Money">📱 Orange Money / Moov Money</option>
+                <option value="Crédit Mécanicien">📝 Crédit Mécanicien / Atelier</option>
+            </select>
+
+            <div id="credit-mecano-box" style="display:none; background:white; padding:10px; border-radius:8px; margin-bottom:10px; border:1px solid var(--border);">
+                <label>Mécanicien / Garage existant ou nouveau</label>
+                <select id="select-mecano-credit" onchange="fillMecanoCredit()">
+                    <option value="">-- Nouveau mécanicien --</option>
+                </select>
+                <input type="text" id="cred-nom" placeholder="Nom du mécanicien ou garage *">
+                <input type="tel" id="cred-tel" placeholder="Téléphone (ex: 76000000)">
+                <input type="number" id="cred-avance" placeholder="Avance payée maintenant (F CFA) - optionnel">
+            </div>
+
+            <button class="btn" onclick="validerVente()">✅ Valider la vente</button>
+        </div>
+    </div>
+
+    <!-- 3. STOCK & CATALOGUE -->
+    <div id="stock" class="section">
+        <h2>Catalogue & Stock Pièces</h2>
+        <div class="card">
+            <h3 style="margin-top:0;">➕ Ajouter une pièce au stock</h3>
+            <div class="row-2">
+                <div>
+                    <label>Nom de la pièce *</label>
+                    <input type="text" id="p-nom" placeholder="Ex: Amortisseur arrière">
+                </div>
+                <div>
+                    <label>Surnom / Mot-clé local</label>
+                    <input type="text" id="p-surnom" placeholder="Ex: Saut-mouton">
+                </div>
+            </div>
+            <div class="row-2">
+                <div>
+                    <label>Modèle Moto / Tricycle</label>
+                    <select id="p-moto">
+                        <option>Jakarta (110/125)</option>
+                        <option>Sanili / Haojue / Kaiser</option>
+                        <option>TVS / Bajaj</option>
+                        <option>Katakatani (Tricycle)</option>
+                        <option>Universel / Consommable</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Emplacement Rayon</label>
+                    <input type="text" id="p-rayon" placeholder="Ex: Étagère B - Casier 4">
+                </div>
+            </div>
+            <div class="row-2">
+                <div>
+                    <label>Prix d'Achat (F CFA)</label>
+                    <input type="number" id="p-achat" placeholder="Ex: 5500">
+                </div>
+                <div>
+                    <label>Prix Client Détail (F CFA) *</label>
+                    <input type="number" id="p-client" placeholder="Ex: 7500">
+                </div>
+            </div>
+            <div class="row-2">
+                <div>
+                    <label>Prix Mécanicien (F CFA) *</label>
+                    <input type="number" id="p-mecano" placeholder="Ex: 6800">
+                </div>
+                <div>
+                    <label>Quantité en stock *</label>
+                    <input type="number" id="p-qte" placeholder="Ex: 12">
+                </div>
+            </div>
+            <label>Seuil d'alerte rupture</label>
+            <input type="number" id="p-seuil" value="3">
+            <button class="btn btn-dark" onclick="saveProduit()">Enregistrer la pièce</button>
+        </div>
+
+        <input type="text" id="search-stock" placeholder="🔍 Filtrer par nom, surnom, modèle ou rayon..." onkeyup="renderStock()">
+        <div id="stock-liste"></div>
+    </div>
+
+    <!-- 4. MÉCANICIENS & RETOURS DE PIÈCES -->
+    <div id="mecanos" class="section">
+        <h2>Mécaniciens, Crédits & Retours</h2>
+
+        <div class="card" style="background:#fff7ed; border-color:#fed7aa;">
+            <h3>Total des créances mécaniciens</h3>
+            <div class="val orange" id="total-creances-page">0 F CFA</div>
+        </div>
+
+        <!-- Module Retour / Échange de pièce -->
+        <div class="card" style="border-left:4px solid var(--warning);">
+            <h3>🔄 Retour / Échange d'une pièce intacte</h3>
+            <p style="font-size:0.82rem; color:#475569; margin-top:0;">
+                Réintègre la pièce dans le stock et déduit son montant de la dette du mécanicien (ou de la caisse).
+            </p>
+            <label>Pièce retournée</label>
+            <select id="retour-piece"></select>
+            <div class="row-2">
+                <div>
+                    <label>Quantité retournée</label>
+                    <input type="number" id="retour-qte" value="1" min="1">
+                </div>
+                <div>
+                    <label>Tarif appliqué lors de la vente</label>
+                    <select id="retour-tarif">
+                        <option value="mecano">Tarif Mécanicien</option>
+                        <option value="client">Tarif Client</option>
+                    </select>
+                </div>
+            </div>
+            <label>Imputation du remboursement</label>
+            <select id="retour-mecano">
+                <option value="">Remboursement Espèces au comptoir</option>
+            </select>
+            <button class="btn btn-dark" onclick="enregistrerRetour()">↩️ Valider le retour en stock</button>
+        </div>
+
+        <h3>📒 Carnet des Ateliers & Mécaniciens</h3>
+        <div id="mecanos-liste"></div>
+    </div>
+
+    <!-- 5. DÉPENSES & SAUVEGARDE -->
+    <div id="reglages" class="section">
+        <h2>Dépenses & Sauvegarde</h2>
+
+        <div class="card">
+            <h3>💸 Enregistrer une dépense boutique</h3>
+            <input type="text" id="dep-motif" placeholder="Motif (ex: Transport arrivage, Repas, EDM)">
+            <input type="number" id="dep-montant" placeholder="Montant (F CFA)">
+            <button class="btn" onclick="ajouterDepense()">Ajouter la dépense</button>
+            <div id="depenses-liste" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+            <h3>☁️ Sauvegarde en Ligne (Cloud Sync)</h3>
+            <p style="font-size:0.83rem; color:#475569; margin-top:0;">
+                Sauvegardez vos données sur internet dès que vous avez du réseau pour les protéger ou les ouvrir sur un autre appareil.
+            </p>
+            <label>Code Boutique (Identifiant secret)</label>
+            <input type="text" id="cloud-id" placeholder="Ex: motopieces-bamako-01">
+            <label>URL Firebase Realtime Database</label>
+            <input type="url" id="cloud-url" placeholder="https://votre-projet.firebaseio.com">
+            <div class="row-2">
+                <button class="btn btn-green" onclick="backupOnline()">⬆️ Sauvegarder en ligne</button>
+                <button class="btn btn-dark" onclick="restoreOnline()">⬇️ Restaurer Cloud</button>
+            </div>
+            <p id="cloud-msg" style="font-size:0.8rem; margin:8px 0 0 0; color:var(--slate);"></p>
+        </div>
+
+        <div class="card">
+            <h3>💾 Sauvegarde Locale (Fichier téléphone / PC)</h3>
+            <div class="row-2">
+                <button class="btn btn-outline" onclick="exportJSON()">📤 Télécharger fichier</button>
+                <button class="btn btn-outline" onclick="document.getElementById('import-file').click()">📥 Importer fichier</button>
+            </div>
+            <input type="file" id="import-file" accept=".json" style="display:none;" onchange="importJSON(event)">
+        </div>
+
+        <div class="card">
+            <h3>🔐 Sécurité Code PIN</h3>
+            <div class="row-2">
+                <input type="password" id="new-pin" maxlength="4" placeholder="Nouveau PIN (4 chiffres)">
+                <button class="btn btn-dark" onclick="changePin()">Modifier le PIN</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- BASE DE DONNÉES LOCALE ---
+    let db = JSON.parse(localStorage.getItem('motopieces_mali_db')) || {
+        pin: "1234",
+        cloudId: "",
+        cloudUrl: "",
+        produits: [
+            { id: 1, nom: "Amortisseur arrière (paire)", surnom: "Saut-mouton", moto: "Jakarta (110/125)", rayon: "Étagère A - Casier 1", achat: 6500, prixClient: 8500, prixMecano: 7500, qte: 10, seuil: 3 },
+            { id: 2, nom: "Chambre à air 2.75-17", surnom: "Pneu intérieur", moto: "Jakarta (110/125)", rayon: "Étagère B - Casier 3", achat: 1400, prixClient: 2000, prixMecano: 1750, qte: 25, seuil: 6 },
+            { id: 3, nom: "Huile moteur 4T 20W50 (1L)", surnom: "Huile vidange", moto: "Universel / Consommable", rayon: "Vitrine Entrée", achat: 1800, prixClient: 2500, prixMecano: 2200, qte: 30, seuil: 8 },
+            { id: 4, nom: "Kit chaîne complet", surnom: "Pignon chaîne", moto: "Katakatani (Tricycle)", rayon: "Étagère C - Bas", achat: 8000, prixClient: 10500, prixMecano: 9500, qte: 4, seuil: 3 }
+        ],
+        ventes: [],
+        mecanos: [],
+        depenses: []
+    };
+
+    let panier = [];
+    let tarifMode = 'client'; // 'client' ou 'mecano'
+    let enteredPin = "";
+
+    function saveDB() {
+        localStorage.setItem('motopieces_mali_db', JSON.stringify(db));
+        refreshUI();
+        autoSyncIfOnline();
+    }
+
+    // --- CODE PIN ---
+    function pressPin(num) {
+        if (enteredPin.length < 4) {
+            enteredPin += num;
+            updatePinDots();
+            if (enteredPin.length === 4) {
+                if (enteredPin === db.pin) {
+                    document.getElementById('pin-screen').style.display = 'none';
+                    enteredPin = "";
+                    updatePinDots();
+                } else {
+                    document.getElementById('pin-msg').innerText = "❌ Code PIN incorrect";
+                    setTimeout(() => { enteredPin = ""; updatePinDots(); }, 500);
+                }
+            }
+        }
+    }
+    function clearPin() { enteredPin = ""; updatePinDots(); }
+    function updatePinDots() {
+        for (let i = 0; i < 4; i++) {
+            document.getElementById('d' + i).classList.toggle('filled', i < enteredPin.length);
+        }
+    }
+    function lockApp() {
+        enteredPin = "";
+        updatePinDots();
+        document.getElementById('pin-msg').innerText = "Entrez votre code PIN";
+        document.getElementById('pin-screen').style.display = 'flex';
+    }
+    function unlockNoPin() {
+        alert("Le code PIN par défaut est 1234. Modifiable dans Plus > Sécurité Code PIN.");
+    }
+    function changePin() {
+        const np = document.getElementById('new-pin').value.trim();
+        if (!/^\d{4}$/.test(np)) return alert("Le code PIN doit contenir 4 chiffres.");
+        db.pin = np;
+        document.getElementById('new-pin').value = "";
+        saveDB();
+        alert("✅ Code PIN mis à jour !");
+    }
+
+    // --- RÉSEAU ---
+    function updateOnlineStatus() {
+        const badge = document.getElementById('net-status');
+        if (navigator.onLine) {
+            badge.innerText = "En ligne";
+            badge.className = "net-badge online";
+        } else {
+            badge.innerText = "Hors ligne";
+            badge.className = "net-badge offline";
+        }
+    }
+    window.addEventListener('online', () => { updateOnlineStatus(); autoSyncIfOnline(); });
+    window.addEventListener('offline', updateOnlineStatus);
+
+    // --- NAVIGATION ---
+    function nav(id, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+        refreshUI();
+    }
+
+    // --- STOCK ---
+    function saveProduit() {
+        const nom = document.getElementById('p-nom').value.trim();
+        const surnom = document.getElementById('p-surnom').value.trim();
+        const moto = document.getElementById('p-moto').value;
+        const rayon = document.getElementById('p-rayon').value.trim() || "Non classé";
+        const achat = parseFloat(document.getElementById('p-achat').value) || 0;
+        const prixClient = parseFloat(document.getElementById('p-client').value);
+        const prixMecano = parseFloat(document.getElementById('p-mecano').value) || prixClient;
+        const qte = parseInt(document.getElementById('p-qte').value);
+        const seuil = parseInt(document.getElementById('p-seuil').value) || 3;
+
+        if (!nom || isNaN(prixClient) || isNaN(qte)) {
+            return alert("Veuillez remplir le nom, le prix client et la quantité.");
+        }
+
+        db.produits.push({
+            id: Date.now(), nom, surnom, moto, rayon, achat, prixClient, prixMecano, qte, seuil
+        });
+
+        ['p-nom', 'p-surnom', 'p-rayon', 'p-achat', 'p-client', 'p-mecano', 'p-qte'].forEach(id => {
+            document.getElementById(id).value = "";
+        });
+        saveDB();
+        alert("✅ Pièce ajoutée au stock !");
+    }
+
+    function addStockQuick(id) {
+        const val = prompt("Quantité reçue à ajouter au stock :");
+        const n = parseInt(val);
+        if (!isNaN(n) && n > 0) {
+            const p = db.produits.find(x => x.id === id);
+            p.qte += n;
+            saveDB();
+        }
+    }
+
+    function renderStock() {
+        const q = document.getElementById('search-stock').value.toLowerCase();
+        const list = db.produits.filter(p =>
+            p.nom.toLowerCase().includes(q) ||
+            (p.surnom && p.surnom.toLowerCase().includes(q)) ||
+            p.moto.toLowerCase().includes(q) ||
+            p.rayon.toLowerCase().includes(q)
+        );
+        document.getElementById('stock-liste').innerHTML = list.map(p => `
+            <div class="list-item ${p.qte <= p.seuil ? 'border-red' : 'border-green'}">
+                <div>
+                    <strong>${p.nom}</strong> ${p.surnom ? `<small style="color:#64748b;">(${p.surnom})</small>` : ''}<br>
+                    <span class="badge badge-moto">${p.moto}</span> <span class="badge badge-rayon">📍 ${p.rayon}</span><br>
+                    <small>Client: <strong>${p.prixClient.toLocaleString()} F</strong> | Mécano: <strong>${p.prixMecano.toLocaleString()} F</strong></small><br>
+                    <small>Stock: <strong>${p.qte} pièce(s)</strong> (Alerte: ${p.seuil})</small>
+                </div>
+                <button class="btn btn-dark btn-sm" onclick="addStockQuick(${p.id})">+ Stock</button>
+            </div>
+        `).join('');
+    }
+
+    // --- CAISSE & BASCULE TARIF ---
+    function setTarifMode(mode) {
+        tarifMode = mode;
+        document.getElementById('btn-tarif-client').className = 'tarif-btn' + (mode === 'client' ? ' active-client' : '');
+        document.getElementById('btn-tarif-mecano').className = 'tarif-btn' + (mode === 'mecano' ? ' active-mecano' : '');
+        document.getElementById('label-tarif-actif').innerText = mode === 'client' ? 'Tarif Client' : 'Tarif Mécanicien';
+
+        // Recalcule automatiquement le panier en cours
+        panier.forEach(item => {
+            const prod = db.produits.find(p => p.id === item.id);
+            if (prod) {
+                item.prixUnitaire = mode === 'client' ? prod.prixClient : prod.prixMecano;
+            }
+        });
+        renderCaisse();
+        renderPanier();
+    }
+
+    function renderCaisse() {
+        const q = document.getElementById('search-caisse').value.toLowerCase();
+        const motoFilter = document.getElementById('filter-moto-caisse').value;
+
+        const list = db.produits.filter(p => {
+            const matchText = p.nom.toLowerCase().includes(q) || (p.surnom && p.surnom.toLowerCase().includes(q));
+            const matchMoto = !motoFilter || p.moto === motoFilter;
+            return matchText && matchMoto;
+        });
+
+        document.getElementById('caisse-liste').innerHTML = list.map(p => {
+            const prixAffiche = tarifMode === 'client' ? p.prixClient : p.prixMecano;
+            return `
+            <div class="list-item">
+                <div>
+                    <strong>${p.nom}</strong> ${p.surnom ? `<small>(${p.surnom})</small>` : ''}<br>
+                    <small><span class="badge badge-moto">${p.moto}</span> 📍 ${p.rayon}</small><br>
+                    <small><strong>${prixAffiche.toLocaleString()} F</strong> • Dispo : ${p.qte}</small>
+                </div>
+                <button class="btn btn-sm" onclick="addPanier(${p.id})" ${p.qte <= 0 ? 'disabled' : ''}>+ Ajouter</button>
+            </div>`;
+        }).join('');
+    }
+
+    function addPanier(id) {
+        const p = db.produits.find(x => x.id === id);
+        if (p.qte <= 0) return alert("Rupture de stock !");
+        const prix = tarifMode === 'client' ? p.prixClient : p.prixMecano;
+
+        const ex = panier.find(i => i.id === id);
+        if (ex) {
+            if (ex.qte + 1 > p.qte) return alert("Stock insuffisant !");
+            ex.qte++;
+            ex.prixUnitaire = prix;
+        } else {
+            panier.push({ id: p.id, nom: p.nom, moto: p.moto, achat: p.achat, prixUnitaire: prix, qte: 1 });
+        }
+        renderPanier();
+    }
+
+    function removePanier(id) {
+        panier = panier.filter(x => x.id !== id);
+        renderPanier();
+    }
+
+    function renderPanier() {
+        const zone = document.getElementById('panier-zone');
+        if (!panier.length) {
+            zone.innerHTML = "Panier vide.";
+            document.getElementById('panier-total').innerText = "0 F CFA";
+            return;
+        }
+        let total = 0;
+        zone.innerHTML = panier.map(i => {
+            const sub = i.prixUnitaire * i.qte;
+            total += sub;
+            return `<div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:0.9rem;">
+                <span>${i.nom} (x${i.qte})</span>
+                <span><strong>${sub.toLocaleString()} F</strong> <button onclick="removePanier(${i.id})" style="border:none;background:none;color:red;cursor:pointer;">✖</button></span>
+            </div>`;
+        }).join('');
+        document.getElementById('panier-total').innerText = total.toLocaleString() + " F CFA";
+    }
+
+    function toggleCreditMecano() {
+        const isCred = document.getElementById('pay-mode').value === "Crédit Mécanicien";
+        document.getElementById('credit-mecano-box').style.display = isCred ? 'block' : 'none';
+        if (isCred) {
+            const sel = document.getElementById('select-mecano-credit');
+            sel.innerHTML = '<option value="">-- Nouveau mécanicien --</option>' +
+                db.mecanos.map(m => `<option value="${m.id}">${m.nom} (${m.tel || 'Sans tél'})</option>`).join('');
+        }
+    }
+
+    function fillMecanoCredit() {
+        const mid = document.getElementById('select-mecano-credit').value;
+        const m = db.mecanos.find(x => x.id == mid);
+        document.getElementById('cred-nom').value = m ? m.nom : "";
+        document.getElementById('cred-tel').value = m ? m.tel : "";
+    }
+
+    function validerVente() {
+        if (!panier.length) return alert("Ajoutez au moins une pièce au panier.");
+        const mode = document.getElementById('pay-mode').value;
+        let total = 0;
+        let benefice = 0;
+
+        panier.forEach(i => {
+            total += i.prixUnitaire * i.qte;
+            benefice += (i.prixUnitaire - i.achat) * i.qte;
+        });
+
+        let clientNom = tarifMode === 'mecano' ? "Mécanicien comptoir" : "Client comptoir";
+
+        if (mode === "Crédit Mécanicien") {
+            const nom = document.getElementById('cred-nom').value.trim();
+            const tel = document.getElementById('cred-tel').value.trim();
+            const avance = parseFloat(document.getElementById('cred-avance').value) || 0;
+            if (!nom) return alert("Veuillez saisir le nom du mécanicien ou du garage.");
+            const reste = total - avance;
+            clientNom = nom;
+
+            let mec = db.mecanos.find(m => m.nom.toLowerCase() === nom.toLowerCase());
+            if (!mec) {
+                mec = { id: Date.now(), nom, tel, dette: 0, historique: [] };
+                db.mecanos.push(mec);
+            }
+            if (tel) mec.tel = tel;
+            mec.dette += reste;
+            mec.historique.unshift({
+                date: new Date().toLocaleDateString('fr-FR'),
+                type: "Bon de sortie",
+                montant: total,
+                avance: avance,
+                reste: reste
+            });
+        }
+
+        // Déduction du stock
+        panier.forEach(i => {
+            const p = db.produits.find(x => x.id === i.id);
+            if (p) p.qte -= i.qte;
+        });
+
+        const venteObj = {
+            id: Date.now(),
+            timestamp: Date.now(),
+            date: new Date().toLocaleDateString('fr-FR'),
+            heure: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+            articles: [...panier],
+            total,
+            benefice,
+            mode,
+            client: clientNom,
+            isRetour: false
+        };
+        db.ventes.unshift(venteObj);
+
+        panier = [];
+        renderPanier();
+        document.getElementById('pay-mode').value = "Espèces";
+        toggleCreditMecano();
+        saveDB();
+
+        if (confirm("✅ Vente enregistrée ! Envoyer le reçu sur WhatsApp ?")) {
+            partagerWhatsApp(venteObj);
+        }
+    }
+
+    function partagerWhatsApp(v) {
+        let texte = `*REÇU MOTOPIÈCES PRO*\nDate: ${v.date} ${v.heure}\nClient: ${v.client}\n------------------\n`;
+        v.articles.forEach(a => {
+            texte += `• ${a.nom} (x${a.qte}) : ${(a.prixUnitaire * a.qte).toLocaleString()} F\n`;
+        });
+        texte += `------------------\n*TOTAL : ${v.total.toLocaleString()} F CFA*\nRèglement : ${v.mode}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(texte)}`, '_blank');
+    }
+
+    // --- MÉCANICIENS & RETOURS DE PIÈCES ---
+    function rembourserMecano(id) {
+        const m = db.mecanos.find(x => x.id === id);
+        const val = prompt(`Encaissement pour ${m.nom} (Dette actuelle : ${m.dette.toLocaleString()} F CFA) :`);
+        const montant = parseFloat(val);
+        if (!isNaN(montant) && montant > 0) {
+            m.dette = Math.max(0, m.dette - montant);
+            m.historique.unshift({
+                date: new Date().toLocaleDateString('fr-FR'),
+                type: "Règlement reçu",
+                montant: montant
+            });
+            saveDB();
+            alert("✅ Règlement enregistré !");
+        }
+    }
+
+    function enregistrerRetour() {
+        const pid = parseInt(document.getElementById('retour-piece').value);
+        const qte = parseInt(document.getElementById('retour-qte').value);
+        const tarif = document.getElementById('retour-tarif').value;
+        const mid = document.getElementById('retour-mecano').value;
+
+        const prod = db.produits.find(p => p.id === pid);
+        if (!prod || isNaN(qte) || qte <= 0) return alert("Sélectionnez une pièce et une quantité valide.");
+
+        const prixUnit = tarif === 'mecano' ? prod.prixMecano : prod.prixClient;
+        const montantRetour = prixUnit * qte;
+        const perteBenef = (prixUnit - prod.achat) * qte;
+
+        // 1. Remise en stock
+        prod.qte += qte;
+
+        // 2. Déduction sur dette mécanicien ou remboursement caisse
+        let libelleClient = "Remboursement Espèces";
+        let modeRetour = "Espèces";
+
+        if (mid) {
+            const mec = db.mecanos.find(m => m.id == mid);
+            if (mec) {
+                mec.dette = Math.max(0, mec.dette - montantRetour);
+                mec.historique.unshift({
+                    date: new Date().toLocaleDateString('fr-FR'),
+                    type: `Retour pièce (${qte}x ${prod.nom})`,
+                    montant: montantRetour
+                });
+                libelleClient = mec.nom;
+                modeRetour = "Crédit Mécanicien";
+            }
+        }
+
+        // 3. Enregistrement mouvement négatif dans l'historique des ventes
+        db.ventes.unshift({
+            id: Date.now(),
+            timestamp: Date.now(),
+            date: new Date().toLocaleDateString('fr-FR'),
+            heure: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+            articles: [{ nom: prod.nom, qte: qte, prixUnitaire: prixUnit }],
+            total: -montantRetour,
+            benefice: -perteBenef,
+            mode: modeRetour,
+            client: libelleClient,
+            isRetour: true
+        });
+
+        saveDB();
+        alert(`✅ Retour validé : ${qte}x ${prod.nom} remis en stock (-${montantRetour.toLocaleString()} F CFA).`);
+    }
+
+    function renderMecanos() {
+        const totalDehors = db.mecanos.reduce((acc, m) => acc + m.dette, 0);
+        document.getElementById('total-creances-page').innerText = totalDehors.toLocaleString() + " F CFA";
+
+        // Remplir les listes déroulantes du formulaire de retour
+        document.getElementById('retour-piece').innerHTML = db.produits.map(p =>
+            `<option value="${p.id}">${p.nom} (${p.moto})</option>`
+        ).join('');
+
+        document.getElementById('retour-mecano').innerHTML = '<option value="">Remboursement Espèces au comptoir</option>' +
+            db.mecanos.map(m => `<option value="${m.id}">Déduire dette de : ${m.nom} (${m.dette.toLocaleString()} F)</option>`).join('');
+
+        document.getElementById('mecanos-liste').innerHTML = db.mecanos.length ? db.mecanos.map(m => `
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong>🔧 ${m.nom}</strong> <small>(${m.tel || 'Sans tél'})</small><br>
+                        <span style="color:${m.dette > 0 ? 'var(--danger)' : 'var(--success)'}; font-weight:800;">
+                            Reste à payer : ${m.dette.toLocaleString()} F CFA
+                        </span>
+                    </div>
+                    ${m.dette > 0 ? `<button class="btn btn-green btn-sm" onclick="rembourserMecano(${m.id})">Encaisser</button>` : '<span class="badge">Soldé</span>'}
+                </div>
+            </div>
+        `).join('') : '<p>Aucun mécanicien à crédit enregistré.</p>';
+    }
+
+    // --- DÉPENSES ---
+    function ajouterDepense() {
+        const motif = document.getElementById('dep-motif').value.trim();
+        const montant = parseFloat(document.getElementById('dep-montant').value);
+        if (!motif || isNaN(montant) || montant <= 0) return alert("Remplissez le motif et le montant.");
+        db.depenses.unshift({
+            id: Date.now(),
+            timestamp: Date.now(),
+            date: new Date().toLocaleDateString('fr-FR'),
+            motif,
+            montant
+        });
+        document.getElementById('dep-motif').value = "";
+        document.getElementById('dep-montant').value = "";
+        saveDB();
+    }
+
+    function renderDepenses() {
+        document.getElementById('depenses-liste').innerHTML = db.depenses.slice(0, 10).map(d => `
+            <div class="list-item">
+                <span>${d.date} - <strong>${d.motif}</strong></span>
+                <span style="color:var(--danger); font-weight:bold;">-${d.montant.toLocaleString()} F</span>
+            </div>
+        `).join('');
+    }
+
+    // --- TABLEAU DE BORD ---
+    function renderDashboard() {
+        const per = document.getElementById('periode-filter').value;
+        const now = Date.now();
+        const todayStr = new Date().toLocaleDateString('fr-FR');
+
+        const filterFn = (item) => {
+            if (per === 'tout') return true;
+            if (per === 'jour') return item.date === todayStr;
+            const days = per === 'semaine' ? 7 : 30;
+            return (now - item.timestamp) <= days * 86400000;
+        };
+
+        const ventesFiltrees = db.ventes.filter(filterFn);
+        const depFiltrees = db.depenses.filter(filterFn);
+
+        const caEspeces = ventesFiltrees.filter(v => v.mode === "Espèces").reduce((a, v) => a + v.total, 0);
+        const caMomo = ventesFiltrees.filter(v => v.mode === "Mobile Money").reduce((a, v) => a + v.total, 0);
+        const ca = ventesFiltrees.reduce((a, v) => a + v.total, 0);
+        const brut = ventesFiltrees.reduce((a, v) => a + v.benefice, 0);
+        const dep = depFiltrees.reduce((a, d) => a + d.montant, 0);
+        const net = brut - dep;
+        const credTotal = db.mecanos.reduce((a, m) => a + m.dette, 0);
+        const stockVal = db.produits.reduce((a, p) => a + (p.achat * p.qte), 0);
+
+        document.getElementById('kpi-especes').innerText = caEspeces.toLocaleString() + " F";
+        document.getElementById('kpi-momo').innerText = caMomo.toLocaleString() + " F";
+        document.getElementById('kpi-ca').innerText = ca.toLocaleString() + " F";
+        document.getElementById('kpi-brut').innerText = brut.toLocaleString() + " F";
+        document.getElementById('kpi-dep').innerText = dep.toLocaleString() + " F";
+        document.getElementById('kpi-net').innerText = net.toLocaleString() + " F";
+        document.getElementById('kpi-cred').innerText = credTotal.toLocaleString() + " F";
+        document.getElementById('kpi-stock').innerText = stockVal.toLocaleString() + " F";
+
+        const alertes = db.produits.filter(p => p.qte <= p.seuil);
+        document.getElementById('dash-alertes').innerHTML = alertes.length ? alertes.map(p => `
+            <div class="list-item border-red">
+                <span><strong>${p.nom}</strong> (${p.moto}) : ${p.qte} restant(s)</span>
+                <button class="btn btn-sm" onclick="addStockQuick(${p.id})">+ Réappro</button>
+            </div>
+        `).join('') : '<small style="color:var(--success)">✅ Aucune pièce en rupture.</small>';
+
+        document.getElementById('dash-ventes').innerHTML = ventesFiltrees.slice(0, 6).map(v => `
+            <div class="list-item ${v.isRetour ? 'border-red' : ''}">
+                <div>
+                    <strong>${v.isRetour ? '🔄 RETOUR' : v.date + ' (' + v.heure + ')'}</strong> - ${v.client} <span class="badge">${v.mode}</span><br>
+                    <small>${v.articles.map(a => `${a.qte}x ${a.nom}`).join(', ')}</small>
+                </div>
+                <strong style="color:${v.total < 0 ? 'var(--danger)' : 'var(--dark)'}">${v.total.toLocaleString()} F</strong>
+            </div>
+        `).join('') || '<small>Aucun mouvement sur cette période.</small>';
+    }
+
+    // --- SAUVEGARDE CLOUD + LOCALE ---
+    async function backupOnline() {
+        const cid = document.getElementById('cloud-id').value.trim();
+        const curl = document.getElementById('cloud-url').value.trim().replace(/\/$/, "");
+        if (!cid || !curl) return alert("Veuillez renseigner votre Code Boutique et l'URL Firebase.");
+        if (!navigator.onLine) return alert("⚠️ Vous êtes hors ligne.");
+
+        db.cloudId = cid;
+        db.cloudUrl = curl;
+        localStorage.setItem('motopieces_mali_db', JSON.stringify(db));
+
+        const msg = document.getElementById('cloud-msg');
+        msg.innerText = "⏳ Sauvegarde en cours...";
+        try {
+            const res = await fetch(`${curl}/backups/${encodeURIComponent(cid)}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedAt: new Date().toISOString(), data: db })
+            });
+            if (!res.ok) throw new Error();
+            msg.innerText = "✅ Sauvegardé en ligne le " + new Date().toLocaleString('fr-FR');
+        } catch {
+            msg.innerText = "❌ Échec de connexion au serveur Cloud.";
+        }
+    }
+
+    async function restoreOnline() {
+        const cid = document.getElementById('cloud-id').value.trim();
+        const curl = document.getElementById('cloud-url').value.trim().replace(/\/$/, "");
+        if (!cid || !curl) return alert("Renseignez votre Code Boutique et l'URL Cloud.");
+        if (!navigator.onLine) return alert("⚠️ Connexion internet requise.");
+
+        try {
+            const res = await fetch(`${curl}/backups/${encodeURIComponent(cid)}.json`);
+            const json = await res.json();
+            if (json && json.data) {
+                db = json.data;
+                localStorage.setItem('motopieces_mali_db', JSON.stringify(db));
+                refreshUI();
+                alert("✅ Données restaurées depuis le Cloud !");
+            } else {
+                alert("Aucune sauvegarde trouvée pour ce Code Boutique.");
+            }
+        } catch {
+            alert("❌ Erreur lors de la récupération.");
+        }
+    }
+
+    function autoSyncIfOnline() {
+        if (navigator.onLine && db.cloudId && db.cloudUrl) {
+            fetch(`${db.cloudUrl}/backups/${encodeURIComponent(db.cloudId)}.json`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ updatedAt: new Date().toISOString(), data: db })
+            }).catch(() => {});
+        }
+    }
+
+    function exportJSON() {
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `motopieces-mali-${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+    }
+
+    function importJSON(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                db = JSON.parse(ev.target.result);
+                saveDB();
+                alert("✅ Sauvegarde locale restaurée !");
+            } catch {
+                alert("❌ Fichier invalide.");
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    function refreshUI() {
+        document.getElementById('cloud-id').value = db.cloudId || "";
+        document.getElementById('cloud-url').value = db.cloudUrl || "";
+        renderDashboard();
+        renderCaisse();
+        renderStock();
+        renderMecanos();
+        renderDepenses();
+    }
+
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    updateOnlineStatus();
+    refreshUI();
+</script>
+</body>
+</html>
